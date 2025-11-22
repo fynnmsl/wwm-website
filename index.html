@@ -1,0 +1,274 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><meta name='viewport' content='width=device-width, initial-scale=1'/><html lang="de"><head><meta name="viewport" content="width=device-width, initial-scale=1">
+
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wer wird Millionär – Joker Version</title>
+<style>
+:root{
+  --bg:#e8eef7; /* Hintergrund HELL statt dunkel */
+  --accent:#ff9f1c;
+  --muted:#000; /* Geldleiter-Schrift jetzt SCHWARZ */
+  --gold:#f5c24a;
+  --glass: rgba(255,255,255,0.4);
+  --glass-2: rgba(255,255,255,0.6); 
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+}
+
+/* BODY */
+body{
+  margin:0; 
+  background:var(--bg); 
+  color:#000; /* schwarze Schrift */
+  font-family:sans-serif; 
+  overflow:hidden; 
+  display:flex; 
+  justify-content:center; 
+  align-items:center; 
+  height:100vh;
+}
+
+.container{width:100%; max-width:1400px; display:grid; grid-template-columns:2fr 1fr; gap:10px; padding:10px;}
+.panel{background:rgba(255,255,255,0.5); border-radius:12px; padding:20px; border:1px solid rgba(0,0,0,0.1);}
+h2{text-align:center; margin-bottom:10px;}
+.question-block{background:rgba(255,255,255,0.6); border-radius:12px; padding:20px; min-height:400px; display:flex; flex-direction:column; justify-content:center; align-items:center; transition:all 0.4s ease;}
+.question-text{font-size:28px; font-weight:800; text-align:center; margin-bottom:20px;}
+.answers{display:grid; grid-template-columns:1fr 1fr; gap:20px; width:100%;}
+
+/* ANTWORTMÖGLICHKEITEN – SCHWARZ */
+.answer{
+  padding:20px; 
+  border-radius:12px; 
+  background:rgba(255,255,255,0.7); 
+  border:2px solid rgba(0,0,0,0.2); 
+  cursor:pointer; 
+  font-size:20px; 
+  font-weight:700; 
+  text-align:center;
+  color:#000; /* WICHTIG */
+  transition: all 0.2s ease;
+}
+
+.answer:hover{transform:translateY(-6px) scale(1.02);}
+.correct{background:rgba(80,200,120,0.3); border-color:rgba(80,200,120,0.7);}
+.wrong{background:rgba(255,80,80,0.3); border-color:rgba(255,80,80,0.7);}
+
+/* GELDLEITER – SCHWARZE SCHRIFT */
+.money-ladder{
+  padding:10px; 
+  border-radius:10px; 
+  background:rgba(0,0,0,0); 
+  max-height:90vh; 
+  overflow:auto;
+}
+
+.money-item{
+  display:flex; 
+  justify-content:space-between; 
+  padding:6px; 
+  border-radius:6px; 
+  margin-bottom:4px; 
+  color:#000; /* WICHTIG */
+  transition:all 0.3s ease;
+}
+
+.money-item.active{
+  background: rgba(255,159,28,0.3);
+  color:#000; /* WICHTIG */
+  font-weight:800; 
+  border-left:4px solid var(--accent);
+}
+
+.controls{ display:flex; gap:8px; justify-content:center; margin-top:10px;}
+.joker-controls{ display:flex; gap:8px; justify-content:center; margin:15px 0;}
+.btn{ padding:12px 16px; border-radius:8px; background:linear-gradient(90deg,var(--accent),#ffd089); border:none; font-weight:700; cursor:pointer; color:#041018; font-size:18px;}
+.btn.warn{ background:linear-gradient(90deg,#ff9a9a,#ff6b6b);}
+
+#winnerScreen{
+  position:fixed; top:0; left:0; width:100%; height:100%; 
+  background:#e8eef7; 
+  display:flex; justify-content:center; align-items:center; 
+  flex-direction:column; color:#000; font-size:60px; 
+  font-weight:900; text-align:center; 
+  z-index:999; opacity:0; transition:opacity 2s ease; 
+  pointer-events:none;
+}
+
+#winnerScreen.show{opacity:1; pointer-events:auto;}
+#winnerScreen button{margin-top:40px; padding:16px 24px; font-size:24px; border:none; border-radius:12px; background:linear-gradient(90deg,var(--accent),#ffd089); color:#041018; cursor:pointer;}
+</style>
+</head>
+<body>
+<div class="container" id="gameContainer">
+<div class="panel screen">
+<h2>WER WIRD MILLIONÄR</h2>
+<div class="question-block" id="questionBlock">
+<div class="question-text" id="questionText">Was ist die Hauptstadt von Deutschland?</div>
+<div class="answers" id="answers"><button class="answer">Berlin</button><button class="answer">Paris</button><button class="answer">Rom</button><button class="answer">Madrid</button></div>
+<div class="joker-controls">
+  <button class="btn" id="joker5050Btn">50/50 Joker</button>
+  <button class="btn" id="jokerPhoneBtn">Telefonjoker</button>
+</div>
+<div class="controls">
+<button class="btn" id="nextBtn" style="display:none">Nächste Frage</button>
+<button class="btn warn" id="restartBtn" style="display:none">Spiel neu starten</button>
+</div>
+</div>
+<div style="text-align:center; margin-top:20px; font-size:22px;">Aktueller Gewinn: <span id="currentAmount">0 €</span></div>
+</div>
+
+<div class="panel money-ladder" id="ladderPanel">
+<h2>Geldleiter</h2>
+<div id="ladder"><div class="money-item">#5 <span>1000 €</span></div><div class="money-item">#4 <span>500 €</span></div><div class="money-item">#3 <span>300 €</span></div><div class="money-item">#2 <span>200 €</span></div><div class="money-item active">#1 <span>100 €</span></div></div>
+</div>
+</div>
+
+<div id="winnerScreen">
+Herzlichen Glückwunsch!<br>Ihr habt gewonnen!
+<button id="winnerRestartBtn">Neues Spiel starten</button>
+</div>
+
+<script>
+const questions=[
+{ text:"Welche Farbe steht auf der Karte meistens für Wasser?", answers:["Blau","Grün","Rot","Gelb"], correct:0, amount:"100 €" },
+{ text:"Wie viele Kontinente gibt es?", answers:["5","6","7","8"], correct:2, amount:"200 €" },
+{ text:"Wie heißt die Hauptstadt von Deutschland?", answers:["München","Paris","Amsterdam","Berlin"], correct:3, amount:"300 €" },
+{ text:"Welches Land ist bekannt für Pyramiden?", answers:["Deutschland","Ägypten","England","Frankreich"], correct:1, amount:"500 €" },
+{ text:"Wie nennt man ein trockenes Gebiet mit wenig Wasser?", answers:["Regenwald","Dschungel","Wüste","Gebirge"], correct:2, amount:"1000 €" },
+{ text:"Was ist das für ein Land? 🇩🇪", answers:["Deutschland","Italien","England","Schweiz"], correct:0, amount:"5000 €" },
+{ text:"Was ist das größste Land der Welt?", answers:["Deutschland","Österreich","Russland","Dänemark"], correct:2, amount:"10000 €" },
+{ text:"Auf welchem Planeten leben wir?", answers:["Pluto","Erde","Mars","Merkur"], correct:1, amount:"50000 €" },
+{ text:"Welche Richtung zeigt auf der Karte nach oben?", answers:["Osten","Westen","Süden","Norden"], correct:3, amount:"100000 €" },
+{ text:"Wie nennt man gefrorenes Wasser?", answers:["Eis","Wasser","Rauch","Dampf"], correct:0, amount:"500000 €" },
+{ text:"In welchem Bundesland leben wir?", answers:["Berlin","Rheinland-Pfalz","Schleswig-Holstein","Mecklenburg-Vorpommern"], correct:1, amount:"750000 €" },
+{ text:"Letzte Frage: Welcher Kontinent ist auch ein Land?", answers:["Europa","Südamerika","Asien","Australien"], correct:3, amount:"1000000 €" }
+];
+
+let currentIndex=0;
+const questionText=document.getElementById('questionText');
+const answersEl=document.getElementById('answers');
+const currentAmount=document.getElementById('currentAmount');
+const nextBtn=document.getElementById('nextBtn');
+const restartBtn=document.getElementById('restartBtn');
+const ladderEl=document.getElementById('ladder');
+const gameContainer=document.getElementById('gameContainer');
+const ladderPanel=document.getElementById('ladderPanel');
+const winnerScreen=document.getElementById('winnerScreen');
+const winnerRestartBtn=document.getElementById('winnerRestartBtn');
+const joker5050Btn=document.getElementById('joker5050Btn');
+const jokerPhoneBtn=document.getElementById('jokerPhoneBtn');
+
+let joker5050Used=false;
+let jokerPhoneUsed=false;
+
+function renderLadder(){
+  ladderEl.innerHTML='';
+  for(let i=questions.length-1;i>=0;i--){
+    const div=document.createElement('div'); div.className='money-item';
+    if(i===currentIndex) div.classList.add('active');
+    div.innerHTML=`#${i+1} <span>${questions[i].amount}</span>`; ladderEl.appendChild(div);
+  }
+}
+
+function showQuestion(){
+  if(currentIndex >= questions.length) return;
+  const q = questions[currentIndex];
+  questionText.textContent = q.text;
+  answersEl.innerHTML = '';
+
+  q.answers.forEach((a,i)=>{
+    const btn = document.createElement('button');
+    btn.className='answer';
+    btn.textContent = a;
+    btn.onclick = ()=>{
+      answersEl.querySelectorAll('button').forEach(b=>b.disabled=true);
+
+      if(i===q.correct){
+        btn.classList.add('correct');
+        currentAmount.textContent = q.amount;
+
+        if(currentIndex === questions.length-1){
+          gameContainer.style.display = 'none';
+          ladderPanel.style.display = 'none';
+          winnerScreen.style.display = 'flex';
+          winnerScreen.classList.remove('show');
+          void winnerScreen.offsetWidth;
+          winnerScreen.classList.add('show');
+          return;
+        }
+
+        nextBtn.style.display='inline-block';
+      } else {
+        btn.classList.add('wrong');
+        questionText.textContent = "FALSCH! Du hast verloren.";
+        answersEl.innerHTML='';
+        restartBtn.style.display='inline-block';
+      }
+    };
+    answersEl.appendChild(btn);
+  });
+
+  renderLadder();
+}
+
+// --- 50/50 Joker ---
+joker5050Btn.onclick = () => {
+  if(!joker5050Used){
+    joker5050Used = true;
+    let incorrectBtns = [...answersEl.querySelectorAll('button')].filter((b,i)=>i!==questions[currentIndex].correct);
+    incorrectBtns.slice(0, Math.min(2, incorrectBtns.length)).forEach(b => b.style.display='none');
+    joker5050Btn.style.display = 'none';
+  }
+};
+
+// --- Telefonjoker ---
+jokerPhoneBtn.onclick = () => {
+  if(!jokerPhoneUsed){
+    jokerPhoneUsed = true;
+    const names = ["Peter","Anna","Max","Lisa","Tom"];
+    const person = names[Math.floor(Math.random()*names.length)];
+    const correctIndex = questions[currentIndex].correct;
+    const letter = ["A","B","C","D"][correctIndex];
+    alert(`${person} sagt: "Ich bin mir sicher, es ist Antwort ${letter}"`);
+    jokerPhoneBtn.style.display = 'none';
+  }
+};
+
+// --- Buttons ---
+nextBtn.addEventListener('click',()=>{
+  currentIndex++; nextBtn.style.display='none'; showQuestion();
+});
+
+function resetJokers() {
+  joker5050Used=false;
+  jokerPhoneUsed=false;
+  joker5050Btn.style.display='inline-block';
+  jokerPhoneBtn.style.display='inline-block';
+}
+
+restartBtn.addEventListener('click',()=>{
+  currentIndex=0; currentAmount.textContent='0 €';
+  restartBtn.style.display='none';
+  gameContainer.style.display='grid';
+  ladderPanel.style.display='block';
+  winnerScreen.style.display='none';
+  winnerScreen.classList.remove('show');
+  resetJokers();
+  showQuestion();
+});
+
+winnerRestartBtn.addEventListener('click',()=>{
+  currentIndex=0; currentAmount.textContent='0 €';
+  winnerScreen.style.display='none';
+  winnerScreen.classList.remove('show');
+  gameContainer.style.display='grid';
+  ladderPanel.style.display='block';
+  resetJokers();
+  showQuestion();
+});
+
+showQuestion();
+renderLadder();
+</script>
+
+</body></html>
